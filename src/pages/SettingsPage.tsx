@@ -48,7 +48,7 @@ export default function SettingsPage() {
         <div className="flex items-end gap-2">
           <div className="flex-1">
             <label className={labelCls} htmlFor="goal">
-              kcal per day
+              kcal per day *
             </label>
             <input
               id="goal"
@@ -57,6 +57,8 @@ export default function SettingsPage() {
               min="1"
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
+              required
+              aria-required="true"
             />
           </div>
           <button
@@ -72,7 +74,8 @@ export default function SettingsPage() {
       <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <h2 className="mb-1 font-semibold">Estimate my goal</h2>
         <p className="mb-3 text-sm text-zinc-500">
-          Mifflin–St Jeor equation × activity level. Treat it as a starting point.
+          Mifflin–St Jeor equation × activity level. Treat it as a starting point. Fields marked *
+          are needed for the estimate.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -91,7 +94,7 @@ export default function SettingsPage() {
           </div>
           <div>
             <label className={labelCls} htmlFor="age">
-              Age
+              Age *
             </label>
             <input
               id="age"
@@ -100,11 +103,13 @@ export default function SettingsPage() {
               min="1"
               value={age}
               onChange={(e) => setAge(e.target.value)}
+              required
+              aria-required="true"
             />
           </div>
           <div>
             <label className={labelCls} htmlFor="height">
-              Height (cm)
+              Height (cm) *
             </label>
             <input
               id="height"
@@ -113,11 +118,13 @@ export default function SettingsPage() {
               min="1"
               value={height}
               onChange={(e) => setHeight(e.target.value)}
+              required
+              aria-required="true"
             />
           </div>
           <div>
             <label className={labelCls} htmlFor="weight">
-              Weight (kg)
+              Weight (kg) *
             </label>
             <input
               id="weight"
@@ -126,6 +133,8 @@ export default function SettingsPage() {
               min="1"
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
+              required
+              aria-required="true"
             />
           </div>
           <div className="col-span-2">

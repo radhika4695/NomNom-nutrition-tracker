@@ -1,6 +1,12 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import type { Meal, MealItem, MealType, QuantityUnit } from '../types'
+import { db } from '../lib/db'
 import { addMeal, updateMeal } from '../lib/meals'
+import { deletePhoto, savePhoto } from '../lib/photos'
+import { useObjectUrl } from '../lib/useObjectUrl'
+import type { CapturedPhoto } from '../lib/images'
+import PhotoCapture from './PhotoCapture'
 
 export const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
@@ -59,8 +65,17 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
         }))
       : [emptyRow()],
   )
+  const [newPhoto, setNewPhoto] = useState<CapturedPhoto | null>(null)
+  const [photoRemoved, setPhotoRemoved] = useState(false)
+  const [showCapture, setShowCapture] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  const existingPhoto = useLiveQuery(
+    () => (meal?.photoId ? db.photos.get(meal.photoId) : undefined),
+    [meal?.photoId],
+  )
+  const previewUrl = useObjectUrl(newPhoto?.blob ?? (photoRemoved ? undefined : existingPhoto?.blob))
 
   function updateRow(i: number, patch: Partial<Row>) {
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
@@ -89,13 +104,43 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
     }
     setSaving(true)
     try {
+      // Photo changes: save new / delete replaced-or-removed.
+      let photoId = meal?.photoId
+      if (newPhoto) {
+        const saved = await savePhoto(newPhoto.blob, newPhoto.thumbnail)
+        if (meal?.photoId) await deletePhoto(meal.photoId)
+        photoId = saved.id
+      } else if (photoRemoved && meal?.photoId) {
+        await deletePhoto(meal.photoId)
+        photoId = undefined
+      }
+
       if (meal) {
-        await updateMeal(meal.id, { mealType, items, notes: notes.trim() || undefined })
+        await updateMeal(meal.id, {
+          mealType,
+          items,
+          notes: notes.trim() || undefined,
+          ...(photoId ? { photoId } : {}),
+        })
+        if (!photoId) {
+          await db.meals
+            .where('id')
+            .equals(meal.id)
+            .modify((m) => {
+              delete m.photoId
+            })
+        }
       } else {
         const now = new Date()
         const ts = new Date(day)
         ts.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), 0)
-        await addMeal({ timestamp: ts.getTime(), mealType, items, notes: notes.trim() || undefined })
+        await addMeal({
+          timestamp: ts.getTime(),
+          mealType,
+          items,
+          notes: notes.trim() || undefined,
+          ...(photoId ? { photoId } : {}),
+        })
       }
       onDone()
     } finally {
@@ -127,12 +172,52 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
         ))}
       </div>
 
+      <div className="mb-3">
+        <span className="mb-1 block text-sm text-zinc-500">Photo (optional)</span>
+        {previewUrl && (
+          <div className="flex items-start gap-3">
+            <img src={previewUrl} alt="Meal" className="h-28 w-28 rounded-lg object-cover" />
+            <div className="flex flex-col gap-1 text-sm">
+              <button
+                type="button"
+                onClick={() => setShowCapture((s) => !s)}
+                className="text-left text-emerald-600 hover:underline"
+              >
+                Replace
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewPhoto(null)
+                  setPhotoRemoved(true)
+                  setShowCapture(false)
+                }}
+                className="text-left text-red-600 hover:underline"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        )}
+        {(!previewUrl || showCapture) && (
+          <div className={previewUrl ? 'mt-2' : ''}>
+            <PhotoCapture
+              onPhoto={(p) => {
+                setNewPhoto(p)
+                setPhotoRemoved(false)
+                setShowCapture(false)
+              }}
+            />
+          </div>
+        )}
+      </div>
+
       <div className="space-y-2">
         <div className="grid grid-cols-[1fr_64px_56px_72px_56px_56px_56px_28px] gap-1.5 text-xs text-zinc-500">
-          <span>Item</span>
+          <span>Item *</span>
           <span>qty</span>
           <span>unit</span>
-          <span>kcal*</span>
+          <span>kcal *</span>
           <span>prot</span>
           <span>carb</span>
           <span>fat</span>
@@ -145,6 +230,9 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
               placeholder="e.g. Coffee"
               value={r.name}
               onChange={(e) => updateRow(i, { name: e.target.value })}
+              required
+              aria-required="true"
+              aria-label="Item name (required)"
             />
             <input
               className={inputCls}
@@ -169,6 +257,9 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
               placeholder="kcal"
               value={r.calories}
               onChange={(e) => updateRow(i, { calories: e.target.value })}
+              required
+              aria-required="true"
+              aria-label="Calories (required)"
             />
             <input
               className={inputCls}
@@ -213,6 +304,7 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
       >
         + Add item
       </button>
+      <p className="mt-1 text-xs text-zinc-400">* required (at least one item needs a name and calories)</p>
 
       <input
         className={`${inputCls} mt-2`}

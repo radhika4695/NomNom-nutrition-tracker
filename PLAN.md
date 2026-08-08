@@ -5,7 +5,7 @@ with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
 - **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
-- **Status:** Phase 2 complete (usable manual tracker)
+- **Status:** Phase 3 complete (photo capture + storage)
 - **Last updated:** 2026-08-07
 
 ---
@@ -125,13 +125,15 @@ Dexie indexes: `meals: id, timestamp, mealType` · `photos: id` ·
 5. **Checkpoint:** manually log a full day; totals update correctly; data
    survives reload (IndexedDB). *(verify in browser)*
 
-### Phase 3 — Photos
+### Phase 3 — Photos ✅ COMPLETE
 
-1. Photo capture component: file picker + drag/drop + webcam
-   (`getUserMedia`).
-2. Client-side downscale/compress via canvas (~1024px longest side, JPEG) →
-   store blob + thumbnail in IndexedDB.
-3. Attach photo to a meal; thumbnails shown in the daily log.
+1. [x] Photo capture component: file picker + drag/drop + webcam
+   (`getUserMedia`) — `src/components/PhotoCapture.tsx`.
+2. [x] Client-side downscale/compress via canvas (~1024px longest side, JPEG) →
+   store blob + thumbnail (~256px) in IndexedDB — `src/lib/images.ts`,
+   `src/lib/photos.ts`.
+3. [x] Attach photo to a meal (add/edit: attach, replace, remove); thumbnails
+   shown in the daily log (`MealCard`). Deleting a meal deletes its photo.
 
 ### Phase 4 — AI estimation
 

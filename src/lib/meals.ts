@@ -5,6 +5,7 @@ export interface MealInput {
   timestamp: number
   mealType: MealType
   items: MealItem[]
+  photoId?: string
   notes?: string
 }
 
