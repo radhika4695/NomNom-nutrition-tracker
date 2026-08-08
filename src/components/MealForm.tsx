@@ -170,7 +170,13 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
         return mapped
       })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'AI estimation failed.')
+      const msg = e instanceof Error ? e.message : 'AI estimation failed.'
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine
+      setError(
+        offline
+          ? `You appear to be offline — AI estimation needs a connection. ${msg} You can still enter items manually below.`
+          : `${msg} You can still enter items manually below.`,
+      )
     } finally {
       setEstimating(false)
     }

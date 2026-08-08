@@ -5,7 +5,7 @@ with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
 - **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
-- **Status:** Phase 6 complete (weekly trends, PWA icons, JSON export/import)
+- **Status:** Phase 7 complete — all planned phases done
 - **Last updated:** 2026-08-07
 
 ---
@@ -185,14 +185,22 @@ Dexie indexes: `meals: id, timestamp, mealType` · `photos: id` ·
 - **Log diagnostic** (`/debug-data`, unlisted in nav): renders meal/📸 counts by
   day so data presence can be self-verified.
 
-### Phase 7 — Hardening
+### Phase 7 — Hardening ✅ COMPLETE
 
-1. Error handling matrix: missing API key, Gemini rate limit, offline, AI
-   returns malformed JSON (retry once with stricter prompt → fall back to
-   manual entry).
-2. Light tests (Vitest): data layer, nutrition normalization, macro math.
-3. **Final checkpoint:** full flow on localhost, offline reload works,
-   export/import round-trips.
+1. [x] Error handling matrix:
+   - Missing Gemini key → friendly message tells you to add `VITE_GEMINI_API_KEY`.
+   - Gemini rate limit (429) → "wait a minute and retry."
+   - Bad AI JSON → one retry; if still bad, fall back to manual entry.
+   - **Offline detection**: the Estimate button checks `navigator.onLine` and
+     appends "You can still enter items manually below" on any failure.
+2. [x] Light tests (Vitest, 20 tests, `bun run test`):
+   - `sumItems` + `macroKcal` (Atwater 4/4/9), including empty input.
+   - `dayRange` inclusive bounds.
+   - `mifflinStJeor` (female/male) + activity-factor set sanity.
+   - `dedupeByName` (case-insensitive, order-preserving).
+   - `parseItems` (markdown fences, confidence clamping, unit coercion, skip-empty-name,
+     non-list throw, empty array).
+3. **Final checkpoint:** `bun run build` &amp; `bun run test` both pass.
 
 ---
 

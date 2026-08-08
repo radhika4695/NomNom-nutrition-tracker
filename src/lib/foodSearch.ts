@@ -95,7 +95,7 @@ async function cacheResults(results: FoodSearchResult[]) {
   }
 }
 
-function dedupeByName(results: FoodSearchResult[]): FoodSearchResult[] {
+export function dedupeByName(results: FoodSearchResult[]): FoodSearchResult[] {
   const seen = new Set<string>()
   return results.filter((r) => {
     const key = r.name.toLowerCase().trim()

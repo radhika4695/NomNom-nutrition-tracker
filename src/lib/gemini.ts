@@ -121,7 +121,7 @@ async function callGemini(base64: string, mimeType: string): Promise<string> {
   return text
 }
 
-function parseItems(text: string): EstimatedItem[] {
+export function parseItems(text: string): EstimatedItem[] {
   const cleaned = text.replace(/```(?:json)?/g, '').trim()
   const raw: unknown = JSON.parse(cleaned)
   if (!Array.isArray(raw)) throw new Error('AI response was not a JSON list.')
