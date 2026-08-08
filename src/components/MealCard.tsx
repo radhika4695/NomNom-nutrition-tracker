@@ -1,11 +1,12 @@
+import { useState } from 'react'
 import { format } from 'date-fns'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Meal } from '../types'
 import { db } from '../lib/db'
-import { sumItems } from '../lib/nutrition'
 import { deleteMeal } from '../lib/meals'
 import { useObjectUrl } from '../lib/useObjectUrl'
 import { MEAL_LABELS } from './MealForm'
+import { MACRO_KCAL_PER_GRAM, SOURCE_LABELS, macroKcal, round1, sumItems } from '../lib/nutrition'
 
 function MealThumbnail({ photoId }: { photoId: string }) {
   const photo = useLiveQuery(() => db.photos.get(photoId), [photoId])
@@ -20,7 +21,9 @@ interface Props {
 }
 
 export default function MealCard({ meal, onEdit }: Props) {
+  const [expanded, setExpanded] = useState(false)
   const totals = sumItems(meal.items)
+  const mk = macroKcal(totals)
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -48,6 +51,7 @@ export default function MealCard({ meal, onEdit }: Props) {
                       · {it.grams} {it.unit ?? 'g'}
                     </span>
                   ) : null}
+                  {it.source === 'ai' && <span className="text-zinc-400"> · AI est.</span>}
                 </span>
                 <span className="text-zinc-500">{Math.round(it.calories)} kcal</span>
               </li>
@@ -56,12 +60,18 @@ export default function MealCard({ meal, onEdit }: Props) {
 
           {meal.notes && <p className="mt-2 text-sm text-zinc-500">{meal.notes}</p>}
 
-          <div className="mt-3 flex items-center gap-3 text-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="text-zinc-400">
               P {Math.round(totals.protein)}g · C {Math.round(totals.carbs)}g · F{' '}
               {Math.round(totals.fat)}g
             </span>
             <span className="flex-1" />
+            <button
+              onClick={() => setExpanded((e) => !e)}
+              className="text-zinc-600 hover:underline dark:text-zinc-300"
+            >
+              {expanded ? 'Hide breakdown' : 'Breakdown'}
+            </button>
             <button onClick={() => onEdit(meal)} className="text-emerald-600 hover:underline">
               Edit
             </button>
@@ -74,6 +84,48 @@ export default function MealCard({ meal, onEdit }: Props) {
               Delete
             </button>
           </div>
+
+          {expanded && (
+            <div className="mt-3 space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+              {meal.items.map((it, i) => {
+                const itMk = macroKcal({ protein: it.protein, carbs: it.carbs, fat: it.fat })
+                return (
+                  <div key={i} className="text-sm">
+                    <div className="font-medium">
+                      {it.name}
+                      {it.grams ? ` · ${it.grams} ${it.unit ?? 'g'}` : ''}
+                    </div>
+                    <ul className="mt-1 space-y-0.5 text-zinc-500">
+                      <li>
+                        Protein {round1(it.protein)}g &times; {MACRO_KCAL_PER_GRAM.protein} ={' '}
+                        {Math.round(itMk.proteinKcal)} kcal
+                      </li>
+                      <li>
+                        Carbs {round1(it.carbs)}g &times; {MACRO_KCAL_PER_GRAM.carbs} ={' '}
+                        {Math.round(itMk.carbsKcal)} kcal
+                      </li>
+                      <li>
+                        Fat {round1(it.fat)}g &times; {MACRO_KCAL_PER_GRAM.fat} ={' '}
+                        {Math.round(itMk.fatKcal)} kcal
+                      </li>
+                    </ul>
+                    <p className="mt-1 text-xs text-zinc-400">
+                      &rarr; {Math.round(itMk.total)} kcal from macros · stated {Math.round(it.calories)}{' '}
+                      kcal · source: {SOURCE_LABELS[it.source]}
+                      {it.source === 'ai' && it.confidence !== undefined
+                        ? ` (${Math.round(it.confidence * 100)}% confident)`
+                        : ''}
+                    </p>
+                  </div>
+                )
+              })}
+              <p className="text-xs text-zinc-500">
+                Meal total: <strong>{Math.round(totals.calories)} kcal</strong> stated ·{' '}
+                <strong>{Math.round(mk.total)} kcal</strong> from macros (P&times;4 + C&times;4 +
+                F&times;9).
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

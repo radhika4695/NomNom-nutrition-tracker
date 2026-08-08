@@ -5,7 +5,7 @@ with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
 - **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
-- **Status:** Phase 3 complete (photo capture + storage)
+- **Status:** Phase 4 complete (AI photo estimation with Gemini)
 - **Last updated:** 2026-08-07
 
 ---
@@ -135,15 +135,20 @@ Dexie indexes: `meals: id, timestamp, mealType` · `photos: id` ·
 3. [x] Attach photo to a meal (add/edit: attach, replace, remove); thumbnails
    shown in the daily log (`MealCard`). Deleting a meal deletes its photo.
 
-### Phase 4 — AI estimation
+### Phase 4 — AI estimation ✅ COMPLETE
 
-1. Gemini service (`src/lib/gemini.ts`): POST compressed photo to the Gemini
+1. [x] Gemini service (`src/lib/gemini.ts`): POST compressed photo to the Gemini
    Flash endpoint with a prompt demanding strict JSON:
    `[{ name, estimatedGrams, calories, protein, carbs, fat, confidence }]`.
-2. Review screen: photo + editable item list (fix names, grams, calories,
-   delete/add rows) → confirm saves the meal.
-3. AI values always labeled **estimates** in the UI.
-4. **Checkpoint:** photo → estimate → edit → logged.
+   (Model overridable via `VITE_GEMINI_MODEL`; one retry on malformed JSON; HTTP
+   auth/rate-limit errors are not retried and surface friendly messages.)
+2. [x] Review screen: in the meal form, **Estimate with AI** prerills the
+   editable item list (confirm-replace if rows already have content); user
+   fixes names/grams/calories, deletes/adds rows → confirm saves the meal.
+3. [x] AI values always labeled **estimates** in the UI — an amber note under the
+   photo ("AI estimates — review and adjust before saving") and a "· AI est."
+   marker on each AI-sourced item in the log cards.
+4. **Checkpoint:** photo → estimate → edit → logged. *(verify in browser)*
 
 ### Phase 5 — Nutrition DB hybrid refinement
 

@@ -4,10 +4,10 @@ import { addDays, format, isToday } from 'date-fns'
 import { db } from '../lib/db'
 import { dayRange } from '../lib/dates'
 import { CALORIE_GOAL_KEY, DEFAULT_CALORIE_GOAL } from '../lib/settings'
-import { sumItems } from '../lib/nutrition'
 import type { Meal, MealType } from '../types'
 import MealForm, { MEAL_LABELS, MEAL_TYPES } from '../components/MealForm'
 import MealCard from '../components/MealCard'
+import BreakdownCard from '../components/BreakdownCard'
 
 export default function LogPage() {
   const [day, setDay] = useState(() => new Date())
@@ -23,10 +23,6 @@ export default function LogPage() {
 
   const goalRow = useLiveQuery(() => db.settings.get(CALORIE_GOAL_KEY), [])
   const goal = typeof goalRow?.value === 'number' ? goalRow.value : DEFAULT_CALORIE_GOAL
-
-  const totals = sumItems(meals.flatMap((m) => m.items))
-  const pct = goal > 0 ? Math.min(100, (totals.calories / goal) * 100) : 0
-  const over = totals.calories > goal
 
   function openAdd(type: MealType) {
     setEditing(undefined)
@@ -68,25 +64,7 @@ export default function LogPage() {
         </button>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex items-baseline justify-between">
-          <span className="text-xl font-semibold">{Math.round(totals.calories)} kcal</span>
-          <span className="text-sm text-zinc-500">of {goal} kcal goal</span>
-        </div>
-        <div className="mt-2 h-2.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
-          <div
-            className={`h-2.5 rounded-full transition-all ${over ? 'bg-red-500' : 'bg-emerald-500'}`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <div className="mt-2 text-sm text-zinc-500">
-          {over
-            ? `${Math.round(totals.calories - goal)} kcal over goal`
-            : `${Math.round(goal - totals.calories)} kcal remaining`}
-          {' · '}P {Math.round(totals.protein)}g · C {Math.round(totals.carbs)}g · F{' '}
-          {Math.round(totals.fat)}g
-        </div>
-      </div>
+      <BreakdownCard meals={meals} goal={goal} />
 
       {showForm && (
         <MealForm day={day} meal={editing} defaultMealType={formType} onDone={() => setShowForm(false)} />

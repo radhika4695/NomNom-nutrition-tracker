@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import type { Meal, MealItem, MealType, QuantityUnit } from '../types'
+import type { Meal, MealItem, MealType, NutritionSource, QuantityUnit } from '../types'
 import { db } from '../lib/db'
 import { addMeal, updateMeal } from '../lib/meals'
 import { deletePhoto, savePhoto } from '../lib/photos'
 import { useObjectUrl } from '../lib/useObjectUrl'
 import type { CapturedPhoto } from '../lib/images'
+import { estimateMealFromPhoto } from '../lib/gemini'
 import PhotoCapture from './PhotoCapture'
 
 export const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
@@ -25,6 +26,8 @@ interface Row {
   protein: string
   carbs: string
   fat: string
+  source: NutritionSource
+  confidence?: number
 }
 
 const emptyRow = (): Row => ({
@@ -35,6 +38,7 @@ const emptyRow = (): Row => ({
   protein: '',
   carbs: '',
   fat: '',
+  source: 'manual',
 })
 
 function toNumber(s: string): number {
@@ -62,6 +66,8 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
           protein: it.protein ? String(it.protein) : '',
           carbs: it.carbs ? String(it.carbs) : '',
           fat: it.fat ? String(it.fat) : '',
+          source: it.source,
+          confidence: it.confidence,
         }))
       : [emptyRow()],
   )
@@ -69,6 +75,7 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
   const [photoRemoved, setPhotoRemoved] = useState(false)
   const [showCapture, setShowCapture] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [estimating, setEstimating] = useState(false)
   const [error, setError] = useState('')
 
   const existingPhoto = useLiveQuery(
@@ -79,6 +86,42 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
 
   function updateRow(i: number, patch: Partial<Row>) {
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
+  }
+
+  async function estimate() {
+    const blob = newPhoto?.blob ?? (photoRemoved ? undefined : existingPhoto?.blob)
+    if (!blob) return
+    setEstimating(true)
+    setError('')
+    try {
+      const items = await estimateMealFromPhoto(blob)
+      if (items.length === 0) {
+        setError('AI could not identify any food in this photo — enter items manually.')
+        return
+      }
+      const mapped: Row[] = items.map((it) => ({
+        name: it.name,
+        grams: it.estimatedGrams ? String(it.estimatedGrams) : '',
+        unit: it.unit,
+        calories: String(it.calories),
+        protein: it.protein ? String(it.protein) : '',
+        carbs: it.carbs ? String(it.carbs) : '',
+        fat: it.fat ? String(it.fat) : '',
+        source: 'ai',
+        confidence: it.confidence,
+      }))
+      setRows((current) => {
+        const hasContent = current.some((r) => r.name.trim() !== '')
+        if (hasContent && !window.confirm('Replace current items with the AI estimates?')) {
+          return current
+        }
+        return mapped
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'AI estimation failed.')
+    } finally {
+      setEstimating(false)
+    }
   }
 
   async function save() {
@@ -92,7 +135,8 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
         protein: toNumber(r.protein),
         carbs: toNumber(r.carbs),
         fat: toNumber(r.fat),
-        source: 'manual' as const,
+        source: r.source,
+        ...(r.confidence !== undefined ? { confidence: r.confidence } : {}),
       }))
     if (items.length === 0) {
       setError('Add at least one item with a name.')
@@ -187,6 +231,14 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
               </button>
               <button
                 type="button"
+                onClick={() => void estimate()}
+                disabled={estimating}
+                className="text-left text-emerald-600 hover:underline disabled:opacity-50"
+              >
+                {estimating ? 'Estimating…' : 'Estimate with AI'}
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setNewPhoto(null)
                   setPhotoRemoved(true)
@@ -211,6 +263,12 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
           </div>
         )}
       </div>
+
+      {rows.some((r) => r.source === 'ai') && (
+        <p className="mb-2 text-xs text-amber-600 dark:text-amber-400">
+          AI estimates — review and adjust before saving.
+        </p>
+      )}
 
       <div className="space-y-2">
         <div className="grid grid-cols-[1fr_64px_56px_72px_56px_56px_56px_28px] gap-1.5 text-xs text-zinc-500">
