@@ -5,7 +5,7 @@ with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
 - **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
-- **Status:** Phase 5 complete (USDA + Open Food Facts database verification)
+- **Status:** Phase 6 complete (weekly trends, PWA icons, JSON export/import)
 - **Last updated:** 2026-08-07
 
 ---
@@ -161,14 +161,29 @@ Dexie indexes: `meals: id, timestamp, mealType` · `photos: id` ·
    (per-100g stored on the item).
 3. [x] Text-search fallback: log without a photo via the same per-row search.
 
-### Phase 6 — Progress & PWA polish
+### Phase 6 — Progress & PWA polish ✅ COMPLETE
 
-1. Weekly view: daily totals bar chart vs. goal (recharts); macro breakdown
-   per day.
-2. PWA: real icons, service worker verified, offline-first behavior —
-   everything works offline except AI/DB lookups (graceful failure).
-3. **Export/import all data as JSON** — the only backup; IndexedDB is wiped if
-   browser data is cleared.
+1. [x] Weekly view: daily totals bar chart vs. goal (`/trends`, recharts) + a
+   per-day macro totals table (P/C/F in grams).
+2. [x] PWA: manifest references the avocado `favicon.svg` as an installable icon
+   (`purpose: any`). Service worker (vite-plugin-pwa, `autoUpdate`) precaches
+   the built app for offline use. *(PNG 192/512 icons remain a future
+   enhancement; SVG icon is accepted by modern browsers.)*
+3. [x] **Export/import all data as JSON** — Settings → Backup & restore. Export
+   downloads `nomnom-backup-YYYY-MM-DD.json` (photos base64-encoded). Import
+   is **non-destructive**: it validates before clearing, aborts on empty/invalid
+   files, and auto-downloads a `nomnom-pre-import-snapshot-*.json` of current
+   data before any restore.
+
+### Data-persistence hardening
+
+- **Selected day survives reloads** (Log page saves/restores the viewed day in
+  localStorage), so refreshing no longer drops you onto "today = empty" if you
+  were viewing, e.g., Aug 7. Hijacked-future-date guard included.
+- **Empty-today nudge**: when viewing today (empty) but meals exist on prior
+  days, a banner points you to the most recent logged day with one click.
+- **Log diagnostic** (`/debug-data`, unlisted in nav): renders meal/📸 counts by
+  day so data presence can be self-verified.
 
 ### Phase 7 — Hardening
 

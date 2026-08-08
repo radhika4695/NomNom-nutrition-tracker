@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ACTIVITY_LEVELS,
   CALORIE_GOAL_KEY,
@@ -14,6 +14,17 @@ import {
   type AccentKey,
   type AppearanceMode,
 } from '../lib/theme'
+import { buildBackup, restoreBackup } from '../lib/backup'
+
+function downloadText(text: string, filename: string) {
+  const blob = new Blob([text], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 export default function SettingsPage() {
   const [goal, setGoal] = useState('')
@@ -23,6 +34,58 @@ export default function SettingsPage() {
   const [height, setHeight] = useState('')
   const [weight, setWeight] = useState('')
   const [activity, setActivity] = useState<number>(1.2)
+  const [backupBusy, setBackupBusy] = useState<'' | 'export' | 'import'>('')
+  const [backupMsg, setBackupMsg] = useState('')
+  const [backupOk, setBackupOk] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  async function doExport() {
+    setBackupBusy('export')
+    setBackupMsg('')
+    try {
+      const json = await buildBackup()
+      downloadText(json, `nomnom-backup-${new Date().toISOString().slice(0, 10)}.json`)
+      setBackupOk(true)
+      setBackupMsg('Export downloaded.')
+    } catch {
+      setBackupOk(false)
+      setBackupMsg('Export failed.')
+    } finally {
+      setBackupBusy('')
+      setTimeout(() => setBackupMsg(''), 2500)
+    }
+  }
+
+  async function doImport(file: File | undefined) {
+    if (!file) return
+    if (!window.confirm('Import will REPLACE all current data with the file contents. Continue?')) {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+    setBackupBusy('import')
+    setBackupMsg('')
+    try {
+      const text = await file.text()
+      // Safety net: auto-download a snapshot of current data BEFORE importing,
+      // so it's recoverable even if the chosen backup fails validation.
+      try {
+        const snapshot = await buildBackup()
+        downloadText(snapshot, `nomnom-pre-import-snapshot-${new Date().toISOString().slice(0, 10)}.json`)
+        setBackupMsg('Saved a snapshot of your current data. Importing…')
+      } catch {
+        /* best-effort snapshot; continue importing */
+      }
+      await restoreBackup(text)
+      setBackupOk(true)
+      setBackupMsg('Import complete — reloading…')
+      setTimeout(() => window.location.reload(), 1000)
+    } catch (e) {
+      setBackupOk(false)
+      setBackupMsg(e instanceof Error ? e.message : 'Import failed.')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      setBackupBusy('')
+    }
+  }
 
   useEffect(() => {
     void getCalorieGoal().then((g) => setGoal(String(g)))
@@ -255,7 +318,42 @@ export default function SettingsPage() {
 
       <p className="text-sm text-zinc-400">
         NomNom stores all data locally in this browser (IndexedDB). Nothing leaves your machine.
+        Back up regularly — clearing browser data erases everything.
       </p>
+
+      <section className="surface rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <h2 className="mb-1 font-semibold">Backup &amp; restore</h2>
+        <p className="mb-3 text-sm text-zinc-500">
+          Export all your meals, photos, and settings to a JSON file. Import replaces everything in
+          this browser with the file&rsquo;s contents.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => void doExport()}
+            disabled={backupBusy !== ''}
+            className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {backupBusy === 'export' ? 'Exporting…' : 'Export to file'}
+          </button>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={backupBusy === 'import'}
+            className="rounded-lg bg-zinc-100 px-4 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-200 disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+          >
+            {backupBusy === 'import' ? 'Importing…' : 'Import from file'}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => void doImport(e.target.files?.[0])}
+          />
+        </div>
+        {backupMsg && (
+          <p className={`mt-2 text-sm ${backupOk ? 'text-emerald-600' : 'text-red-600'}`}>{backupMsg}</p>
+        )}
+      </section>
     </div>
   )
 }

@@ -1,7 +1,9 @@
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import LogPage from './pages/LogPage'
-import SettingsPage from './pages/SettingsPage'
+import TrendsPage from './pages/TrendsPage'
 import AboutPage from './pages/AboutPage'
+import DebugData from './pages/DebugData'
+import SettingsPage from './pages/SettingsPage'
 import { ThemeProvider, useThemeSettings } from './lib/theme'
 import { AvocadoMascot } from './components/AvocadoMascot'
 
@@ -35,6 +37,9 @@ function Shell() {
               <NavLink to="/" end className={linkClass}>
                 Log
               </NavLink>
+              <NavLink to="/trends" className={linkClass}>
+                Trends
+              </NavLink>
               <NavLink to="/about" className={linkClass}>
                 About
               </NavLink>
@@ -47,7 +52,9 @@ function Shell() {
         <main className="mx-auto max-w-2xl px-4 py-6">
           <Routes>
             <Route path="/" element={<LogPage />} />
+            <Route path="/trends" element={<TrendsPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/debug-data" element={<DebugData />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </main>
