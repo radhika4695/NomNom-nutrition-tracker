@@ -7,6 +7,13 @@ import {
   setSetting,
   type Sex,
 } from '../lib/settings'
+import {
+  ACCENTS,
+  BACKGROUNDS,
+  useThemeSettings,
+  type AccentKey,
+  type AppearanceMode,
+} from '../lib/theme'
 
 export default function SettingsPage() {
   const [goal, setGoal] = useState('')
@@ -41,9 +48,84 @@ export default function SettingsPage() {
     'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-900'
   const labelCls = 'mb-1 block text-sm text-zinc-500'
 
+  const { theme, set } = useThemeSettings()
+
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="surface rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <h2 className="mb-3 font-semibold">Appearance</h2>
+
+        <label className={labelCls}>Mode</label>
+        <div className="mb-4 flex gap-1.5">
+          {(['system', 'light', 'dark'] as AppearanceMode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => set({ mode: m })}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
+                theme.mode === m
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+
+        <label className={labelCls}>Accent color</label>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {(Object.keys(ACCENTS) as AccentKey[]).map((k) => {
+            const selected = theme.accent === k
+            return (
+              <button
+                key={k}
+                onClick={() => set({ accent: k })}
+                title={ACCENTS[k].label}
+                aria-label={ACCENTS[k].label}
+                className={`h-8 w-8 rounded-full border-2 transition-transform ${
+                  selected
+                    ? 'scale-110 border-zinc-900 dark:border-white'
+                    : 'border-transparent hover:scale-105'
+                }`}
+                style={{ backgroundColor: ACCENTS[k].color }}
+              />
+            )
+          })}
+        </div>
+
+        <label className={labelCls}>Background &amp; vibrancy</label>
+        <div className="grid grid-cols-2 gap-2">
+          {BACKGROUNDS.map((b) => {
+            const selected = theme.background === b.key
+            return (
+              <button
+                key={b.key}
+                onClick={() => set({ background: b.key })}
+                className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-colors ${
+                  selected
+                    ? 'border-emerald-500 dark:border-emerald-500'
+                    : 'border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-600'
+                }`}
+              >
+                <span
+                  className={`h-9 w-9 shrink-0 rounded-md ${
+                    b.key === 'solid' ? 'bg-zinc-200 dark:bg-zinc-800' : `wallpaper-${b.key}`
+                  }`}
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{b.label}</span>
+                  <span className="block text-xs text-zinc-500">{b.desc}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="mt-2 text-xs text-zinc-400">
+          Aurora / Sunset / Graphite enable macOS-style frosted-glass panels over a colorful backdrop.
+        </p>
+      </section>
+
+      <section className="surface rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <h2 className="mb-3 font-semibold">Daily calorie goal</h2>
         <div className="flex items-end gap-2">
           <div className="flex-1">
@@ -71,7 +153,7 @@ export default function SettingsPage() {
         {saved && <p className="mt-2 text-sm text-emerald-600">Saved.</p>}
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="surface rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <h2 className="mb-1 font-semibold">Estimate my goal</h2>
         <p className="mb-3 text-sm text-zinc-500">
           Mifflin–St Jeor equation × activity level. Treat it as a starting point. Fields marked *
@@ -172,7 +254,7 @@ export default function SettingsPage() {
       </section>
 
       <p className="text-sm text-zinc-400">
-        All data is stored locally in this browser (IndexedDB). Nothing leaves your machine.
+        NomNom stores all data locally in this browser (IndexedDB). Nothing leaves your machine.
       </p>
     </div>
   )

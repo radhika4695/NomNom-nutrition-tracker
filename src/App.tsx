@@ -1,6 +1,8 @@
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import LogPage from './pages/LogPage'
 import SettingsPage from './pages/SettingsPage'
+import { ThemeProvider, useThemeSettings } from './lib/theme'
+import { AvocadoMascot } from './components/AvocadoMascot'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-1.5 text-sm font-medium ${
@@ -9,13 +11,25 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
       : 'text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-800'
   }`
 
-export default function App() {
+function Shell() {
+  const { theme } = useThemeSettings()
+  const bgClass = theme.background === 'solid' ? 'bg-zinc-50 dark:bg-zinc-950' : `wallpaper-${theme.background}`
+
   return (
     <BrowserRouter>
-      <div className="min-h-svh bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-        <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="relative min-h-svh text-zinc-900 dark:text-zinc-100">
+        <div aria-hidden className={`fixed inset-0 -z-10 ${bgClass}`} />
+        <header className="surface sticky top-0 z-10 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-            <span className="font-semibold tracking-tight">Calorie Counter</span>
+            <div className="flex items-center gap-3">
+              <AvocadoMascot size={64} />
+              <div className="flex flex-col leading-tight">
+                <span className="text-2xl font-semibold tracking-tight">NomNom</span>
+                <span className="text-[11px] font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
+                  point. shoot. nom.
+                </span>
+              </div>
+            </div>
             <nav className="flex gap-1">
               <NavLink to="/" end className={linkClass}>
                 Log
@@ -34,5 +48,13 @@ export default function App() {
         </main>
       </div>
     </BrowserRouter>
+  )
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <Shell />
+    </ThemeProvider>
   )
 }

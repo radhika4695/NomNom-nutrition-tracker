@@ -11,8 +11,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Calorie Counter',
-        short_name: 'Calories',
+        name: 'NomNom',
+        short_name: 'NomNom',
         description: 'Personal daily calorie counter with AI meal photo estimation',
         theme_color: '#16a34a',
         background_color: '#ffffff',

@@ -19,6 +19,8 @@ export interface MealItem {
   source: NutritionSource
   /** 0–1, present only when source === 'ai' */
   confidence?: number
+  /** Per-100g values when source is usda/off; enables auto-recalc on grams change. */
+  per100g?: NutrientsPer100g
 }
 
 export interface Meal {

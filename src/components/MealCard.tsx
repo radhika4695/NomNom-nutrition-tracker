@@ -26,7 +26,7 @@ export default function MealCard({ meal, onEdit }: Props) {
   const mk = macroKcal(totals)
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="surface rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex gap-3">
         {meal.photoId && <MealThumbnail photoId={meal.photoId} />}
         <div className="min-w-0 flex-1">

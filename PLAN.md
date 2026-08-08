@@ -1,11 +1,11 @@
-# Calorie Counter — Build Plan
+# NomNom — Build Plan
 
 A personal daily calorie counter (think MyFitnessPal) where every meal is logged
 with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
 - **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
-- **Status:** Phase 4 complete (AI photo estimation with Gemini)
+- **Status:** Phase 5 complete (USDA + Open Food Facts database verification)
 - **Last updated:** 2026-08-07
 
 ---
@@ -150,14 +150,16 @@ Dexie indexes: `meals: id, timestamp, mealType` · `photos: id` ·
    marker on each AI-sourced item in the log cards.
 4. **Checkpoint:** photo → estimate → edit → logged. *(verify in browser)*
 
-### Phase 5 — Nutrition DB hybrid refinement
+### Phase 5 — Nutrition DB hybrid refinement ✅ COMPLETE
 
-1. Search service (`src/lib/foodSearch.ts`): query USDA + Open Food Facts in
-   parallel; normalize both to `CachedFood` (per-100g nutrients);
-   merge + dedupe; cache results in `cachedFoods` table.
-2. In the review screen, per AI item: "verify with database" → pick a match →
-   grams stepper recalculates calories/macros from per-100g values.
-3. Text-search fallback: log a meal **without** a photo via the same search.
+1. [x] Search service (`src/lib/foodSearch.ts`): query USDA + Open Food Facts in
+   parallel; normalize both to per-100g nutrients; merge + dedupe by name; cache
+   results in `cachedFoods` table.
+2. [x] In the meal form, per-item **search icon** opens `FoodSearch` — pick a match
+   → calories/macros recalculated from per-100g × grams/100 → source updates to
+   `usda`/`off`. Changing grams on a database-verified row **auto-recalculates**
+   (per-100g stored on the item).
+3. [x] Text-search fallback: log without a photo via the same per-row search.
 
 ### Phase 6 — Progress & PWA polish
 

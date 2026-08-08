@@ -4,10 +4,29 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Calorie Counter</title>
+    <title>NomNom</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Safety-net fallback: shown until React replaces #root on mount.
+           If you see this after the page finishes loading, React failed to
+           mount (often a stale dev-server asset cache). Hard-refresh:
+           macOS: ⌘ + Shift + R   ·   Windows/Linux: Ctrl + Shift + R (or Ctrl + F5). -->
+      <div id="nn-fallback" style="font-family:system-ui,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center;color:#52525b;background:#fafafa">
+        <div style="font-size:22px;font-weight:600;color:#18181b;margin-bottom:4px">NomNom</div>
+        <div style="font-size:14px;margin-bottom:18px">Loading…</div>
+        <div style="width:28px;height:28px;border:3px solid #e4e4e7;border-top-color:#16a34a;border-radius:50%;animation:nn-spin 0.8s linear infinite"></div>
+        <div style="margin-top:22px;font-size:13px;max-width:360px;line-height:1.6;color:#71717a">
+          If the app doesn&rsquo;t appear, your browser may be holding a stale
+          dev-server cache. Hard-refresh the page:
+          <br />
+          <strong>macOS:</strong> ⌘ + Shift + R
+          <br />
+          <strong>Windows / Linux:</strong> Ctrl + Shift + R &nbsp;(or Ctrl + F5)
+        </div>
+        <style>#nn-fallback{opacity:0;animation:nn-fade 0.3s ease 0.4s forwards}@keyframes nn-spin{to{transform:rotate(360deg)}}@keyframes nn-fade{to{opacity:1}}</style>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

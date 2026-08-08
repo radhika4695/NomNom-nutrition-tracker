@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import type { Meal, MealItem, MealType, NutritionSource, QuantityUnit } from '../types'
+import type { Meal, MealItem, MealType, NutritionSource, NutrientsPer100g, QuantityUnit } from '../types'
 import { db } from '../lib/db'
 import { addMeal, updateMeal } from '../lib/meals'
 import { deletePhoto, savePhoto } from '../lib/photos'
 import { useObjectUrl } from '../lib/useObjectUrl'
 import type { CapturedPhoto } from '../lib/images'
 import { estimateMealFromPhoto } from '../lib/gemini'
+import type { FoodSearchResult } from '../lib/foodSearch'
 import PhotoCapture from './PhotoCapture'
+import FoodSearch from './FoodSearch'
 
 export const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
@@ -28,6 +30,8 @@ interface Row {
   fat: string
   source: NutritionSource
   confidence?: number
+  /** Set when source is usda/off; enables auto-recalc when grams change. */
+  per100g?: NutrientsPer100g
 }
 
 const emptyRow = (): Row => ({
@@ -45,6 +49,18 @@ function toNumber(s: string): number {
   const n = Number(s)
   return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : 0
 }
+
+function scale(per100g: NutrientsPer100g, grams: number) {
+  const f = (grams <= 0 ? 100 : grams) / 100
+  return {
+    calories: String(Math.round(per100g.calories * f)),
+    protein: String(Math.round(per100g.protein * f * 10) / 10),
+    carbs: String(Math.round(per100g.carbs * f * 10) / 10),
+    fat: String(Math.round(per100g.fat * f * 10) / 10),
+  }
+}
+
+const GRID = 'grid-cols-[1fr_52px_44px_60px_50px_50px_50px_24px_22px] gap-1.5'
 
 interface Props {
   day: Date
@@ -68,6 +84,7 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
           fat: it.fat ? String(it.fat) : '',
           source: it.source,
           confidence: it.confidence,
+          per100g: it.per100g,
         }))
       : [emptyRow()],
   )
@@ -77,6 +94,7 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
   const [saving, setSaving] = useState(false)
   const [estimating, setEstimating] = useState(false)
   const [error, setError] = useState('')
+  const [searchingRow, setSearchingRow] = useState<number | null>(null)
 
   const existingPhoto = useLiveQuery(
     () => (meal?.photoId ? db.photos.get(meal.photoId) : undefined),
@@ -85,7 +103,41 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
   const previewUrl = useObjectUrl(newPhoto?.blob ?? (photoRemoved ? undefined : existingPhoto?.blob))
 
   function updateRow(i: number, patch: Partial<Row>) {
-    setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
+    setRows((rs) =>
+      rs.map((r, idx) => {
+        if (idx !== i) return r
+        const updated = { ...r, ...patch }
+        if ('grams' in patch && updated.per100g) {
+          const s = scale(updated.per100g, toNumber(updated.grams))
+          updated.calories = s.calories
+          updated.protein = s.protein
+          updated.carbs = s.carbs
+          updated.fat = s.fat
+        }
+        return updated
+      }),
+    )
+  }
+
+  function applySearchResult(i: number, result: FoodSearchResult) {
+    setRows((rs) =>
+      rs.map((r, idx) => {
+        if (idx !== i) return r
+        const s = scale(result.per100g, toNumber(r.grams))
+        return {
+          ...r,
+          name: result.name,
+          per100g: result.per100g,
+          calories: s.calories,
+          protein: s.protein,
+          carbs: s.carbs,
+          fat: s.fat,
+          source: result.source,
+          confidence: undefined,
+        }
+      }),
+    )
+    setSearchingRow(null)
   }
 
   async function estimate() {
@@ -137,6 +189,7 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
         fat: toNumber(r.fat),
         source: r.source,
         ...(r.confidence !== undefined ? { confidence: r.confidence } : {}),
+        ...(r.per100g !== undefined ? { per100g: r.per100g } : {}),
       }))
     if (items.length === 0) {
       setError('Add at least one item with a name.')
@@ -148,7 +201,6 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
     }
     setSaving(true)
     try {
-      // Photo changes: save new / delete replaced-or-removed.
       let photoId = meal?.photoId
       if (newPhoto) {
         const saved = await savePhoto(newPhoto.blob, newPhoto.thumbnail)
@@ -195,8 +247,15 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
   const inputCls =
     'w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-900'
 
+  const SearchIcon = (
+    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+
   return (
-    <div className="rounded-xl border border-emerald-300 bg-white p-4 shadow-sm dark:border-emerald-800 dark:bg-zinc-900">
+    <div className="surface rounded-xl border border-emerald-300 bg-white p-4 shadow-sm dark:border-emerald-800 dark:bg-zinc-900">
       <h2 className="mb-3 font-semibold">{meal ? 'Edit meal' : 'Add meal'}</h2>
 
       <div className="mb-3 flex gap-1.5">
@@ -266,12 +325,13 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
 
       {rows.some((r) => r.source === 'ai') && (
         <p className="mb-2 text-xs text-amber-600 dark:text-amber-400">
-          AI estimates — review and adjust before saving.
+          AI estimates — review and adjust before saving. Tap the search icon to verify an item
+          against USDA / Open Food Facts.
         </p>
       )}
 
       <div className="space-y-2">
-        <div className="grid grid-cols-[1fr_64px_56px_72px_56px_56px_56px_28px] gap-1.5 text-xs text-zinc-500">
+        <div className={`grid ${GRID} text-xs text-zinc-500`}>
           <span>Item *</span>
           <span>qty</span>
           <span>unit</span>
@@ -280,9 +340,10 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
           <span>carb</span>
           <span>fat</span>
           <span />
+          <span />
         </div>
         {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-[1fr_64px_56px_72px_56px_56px_56px_28px] gap-1.5">
+          <div key={i} className={`grid ${GRID}`}>
             <input
               className={inputCls}
               placeholder="e.g. Coffee"
@@ -345,8 +406,20 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
             />
             <button
               type="button"
+              onClick={() => setSearchingRow(i)}
+              className={`flex items-center justify-center hover:text-emerald-600 ${
+                r.source === 'usda' || r.source === 'off'
+                  ? 'text-emerald-500'
+                  : 'text-zinc-400'
+              }`}
+              title="Verify with food database"
+            >
+              {SearchIcon}
+            </button>
+            <button
+              type="button"
               onClick={() => setRows((rs) => rs.filter((_, idx) => idx !== i))}
-              className="text-zinc-400 hover:text-red-600"
+              className="flex items-center justify-center text-zinc-400 hover:text-red-600"
               title="Remove item"
             >
               ×
@@ -355,6 +428,16 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
         ))}
       </div>
 
+      {searchingRow !== null && searchingRow < rows.length && (
+        <div className="mt-2">
+          <FoodSearch
+            initialQuery={rows[searchingRow]?.name ?? ''}
+            onSelect={(result) => applySearchResult(searchingRow, result)}
+            onClose={() => setSearchingRow(null)}
+          />
+        </div>
+      )}
+
       <button
         type="button"
         onClick={() => setRows((rs) => [...rs, emptyRow()])}
@@ -362,7 +445,10 @@ export default function MealForm({ day, meal, defaultMealType = 'breakfast', onD
       >
         + Add item
       </button>
-      <p className="mt-1 text-xs text-zinc-400">* required (at least one item needs a name and calories)</p>
+      <p className="mt-1 text-xs text-zinc-400">
+        * required (at least one item needs a name and calories) · tap the search icon to verify an
+        item against USDA or Open Food Facts
+      </p>
 
       <input
         className={`${inputCls} mt-2`}

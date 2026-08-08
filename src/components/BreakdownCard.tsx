@@ -4,7 +4,7 @@ import { MACRO_KCAL_PER_GRAM, SOURCE_LABELS, macroKcal, round1, sumItems } from 
 
 const TYPE_COLORS: Record<MealType, string> = {
   breakfast: 'bg-amber-400',
-  lunch: 'bg-emerald-500',
+  lunch: 'bg-green-500',
   dinner: 'bg-violet-500',
   snack: 'bg-sky-400',
 }
@@ -65,7 +65,7 @@ export default function BreakdownCard({ meals, goal }: Props) {
   const pctOfTotal = (v: number) => (totals.calories > 0 ? Math.round((v / totals.calories) * 100) : 0)
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="surface rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex items-baseline justify-between">
         <span className="text-xl font-semibold">{Math.round(totals.calories)} kcal</span>
         <span className="text-sm text-zinc-500">of {goal} kcal goal</span>
@@ -93,7 +93,7 @@ export default function BreakdownCard({ meals, goal }: Props) {
         perGram={MACRO_KCAL_PER_GRAM.protein}
         kcal={mk.proteinKcal}
         pct={pctOfMacro(mk.proteinKcal)}
-        barClass="bg-emerald-500"
+        barClass="bg-green-500"
       />
       <MacroRow
         label="Carbs"
