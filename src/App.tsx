@@ -26,7 +26,7 @@ function Shell() {
               <div className="flex flex-col leading-tight">
                 <span className="text-2xl font-semibold tracking-tight">NomNom</span>
                 <span className="text-[11px] font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
-                  point. shoot. nom.
+                  Point. Capture. Nom.
                 </span>
               </div>
             </div>
