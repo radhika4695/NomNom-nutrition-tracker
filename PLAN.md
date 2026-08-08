@@ -5,7 +5,7 @@ with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
 - **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
-- **Status:** Phase 1 complete (scaffold + data layer)
+- **Status:** Phase 2 complete (usable manual tracker)
 - **Last updated:** 2026-08-07
 
 ---
@@ -73,9 +73,12 @@ the official docs (opencode.ai/docs/go):
 
 ## 5. Data model (implemented in `src/types.ts`, `src/lib/db.ts`)
 
-- **meals** — `id`, `timestamp`, `mealType` (breakfast/lunch/dinner/snack),
-  `items[]`, `photoId?`, `notes?`
-  - **MealItem** — `name`, `grams`, `calories`, `protein`, `carbs`, `fat`,
+- **meals** — `id`, `timestamp` (logged time, used for day grouping),
+  `updatedAt?` (stamped on every edit), `mealType`
+  (breakfast/lunch/dinner/snack), `items[]`, `photoId?`, `notes?`
+  - **MealItem** — `name`, `grams` (quantity), `unit?` (`g` | `ml`, default `g`;
+    ml for beverages — nutritionally 1 ml ≈ 1 g for water-based drinks),
+    `calories`, `protein`, `carbs`, `fat`,
     `source` (`ai` | `usda` | `off` | `manual`), `confidence?` (0–1, AI only)
 - **photos** — `id`, `blob` (downscaled ~1024px JPEG), `thumbnail`
 - **settings** — key-value rows: daily calorie goal, macro targets, units
@@ -110,17 +113,17 @@ Dexie indexes: `meals: id, timestamp, mealType` · `photos: id` ·
 - [x] Dexie schema + TypeScript types (`src/types.ts`, `src/lib/db.ts`)
 - [ ] `git init` + first commit *(awaiting user confirmation for the commit)*
 
-### Phase 2 — Core tracker without AI (usable MVP early)
+### Phase 2 — Core tracker without AI ✅ COMPLETE
 
-1. Daily log screen: date navigation (prev/next day), meals grouped by
+1. [x] Daily log screen: date navigation (prev/next day), meals grouped by
    breakfast/lunch/dinner/snack, running calorie total vs. daily goal.
-2. Manual meal entry form (name, grams, calories, optional macros) +
+2. [x] Manual meal entry form (name, grams, calories, optional macros) +
    edit/delete.
-3. Settings screen: daily calorie goal — manual entry or Mifflin–St Jeor
+3. [x] Settings screen: daily calorie goal — manual entry or Mifflin–St Jeor
    calculator (age, sex, height, weight, activity).
-4. Routing wired (`react-router-dom`): `/` (log), `/settings`.
+4. [x] Routing wired (`react-router-dom`): `/` (log), `/settings`.
 5. **Checkpoint:** manually log a full day; totals update correctly; data
-   survives reload (IndexedDB).
+   survives reload (IndexedDB). *(verify in browser)*
 
 ### Phase 3 — Photos
 

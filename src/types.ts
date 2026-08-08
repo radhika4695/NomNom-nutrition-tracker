@@ -2,10 +2,16 @@ export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 export type NutritionSource = 'ai' | 'usda' | 'off' | 'manual'
 
-/** One food item inside a logged meal. Nutrients are absolute values for `grams`. */
+/** Quantity unit for a meal item. 'ml' suits beverages; nutritionally 1 ml ≈ 1 g for water-based drinks. */
+export type QuantityUnit = 'g' | 'ml'
+
+/** One food item inside a logged meal. Nutrients are absolute values for the given quantity. */
 export interface MealItem {
   name: string
+  /** Quantity in `unit` (field named `grams` for compatibility with Phase 2 data). */
   grams: number
+  /** Defaults to 'g' when absent. */
+  unit?: QuantityUnit
   calories: number
   protein: number
   carbs: number
@@ -17,8 +23,10 @@ export interface MealItem {
 
 export interface Meal {
   id: string
-  /** Unix ms */
+  /** Unix ms — when the meal was logged (used for day grouping). */
   timestamp: number
+  /** Unix ms — set on every modification; absent if never edited. */
+  updatedAt?: number
   mealType: MealType
   items: MealItem[]
   /** References Photo.id when the meal has a picture */
