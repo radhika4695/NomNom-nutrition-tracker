@@ -10,10 +10,10 @@ import {
 import {
   ACCENTS,
   BACKGROUNDS,
-  useThemeSettings,
   type AccentKey,
   type AppearanceMode,
-} from '../lib/theme'
+} from '../lib/themeDefs'
+import { useThemeSettings } from '../lib/themeContext'
 import { buildBackup, restoreBackup } from '../lib/backup'
 
 function downloadText(text: string, filename: string) {

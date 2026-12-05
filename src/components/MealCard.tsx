@@ -5,7 +5,7 @@ import type { Meal } from '../types'
 import { db } from '../lib/db'
 import { deleteMeal } from '../lib/meals'
 import { useObjectUrl } from '../lib/useObjectUrl'
-import { MEAL_LABELS } from './MealForm'
+import { MEAL_LABELS } from '../lib/mealTypes'
 import { MACRO_KCAL_PER_GRAM, SOURCE_LABELS, macroKcal, round1, sumItems } from '../lib/nutrition'
 
 function MealThumbnail({ photoId }: { photoId: string }) {

@@ -4,7 +4,7 @@ A personal daily calorie counter (think MyFitnessPal) where every meal is logged
 with a **photo**, and an AI vision model estimates the calories/macros from that
 photo for you to confirm or correct.
 
-- **Project root:** `/Users/radhikakulkarni/Desktop/Projects/calorie-counter`
+- **Project root:** repository root
 - **Status:** Phase 7 complete — all planned phases done
 - **Last updated:** 2026-08-07
 

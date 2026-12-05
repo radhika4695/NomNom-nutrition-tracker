@@ -8,17 +8,9 @@ import { useObjectUrl } from '../lib/useObjectUrl'
 import type { CapturedPhoto } from '../lib/images'
 import { estimateMealFromPhoto } from '../lib/gemini'
 import type { FoodSearchResult } from '../lib/foodSearch'
+import { MEAL_LABELS, MEAL_TYPES } from '../lib/mealTypes'
 import PhotoCapture from './PhotoCapture'
 import FoodSearch from './FoodSearch'
-
-export const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack']
-
-export const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-  snack: 'Snack',
-}
 
 interface Row {
   name: string

@@ -4,7 +4,8 @@ import TrendsPage from './pages/TrendsPage'
 import AboutPage from './pages/AboutPage'
 import DebugData from './pages/DebugData'
 import SettingsPage from './pages/SettingsPage'
-import { ThemeProvider, useThemeSettings } from './lib/theme'
+import { ThemeProvider } from './lib/theme'
+import { useThemeSettings } from './lib/themeContext'
 import { AvocadoMascot } from './components/AvocadoMascot'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>

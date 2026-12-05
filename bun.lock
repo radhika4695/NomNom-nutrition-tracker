@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "calorie-counter",
+      "name": "nomnom-nutrition-tracker",
       "dependencies": {
         "date-fns": "^4.4.0",
         "dexie": "^4.4.4",

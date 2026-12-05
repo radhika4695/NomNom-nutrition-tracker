@@ -5,9 +5,10 @@ import { db } from '../lib/db'
 import { dayRange } from '../lib/dates'
 import { CALORIE_GOAL_KEY, DEFAULT_CALORIE_GOAL } from '../lib/settings'
 import type { Meal, MealType } from '../types'
-import MealForm, { MEAL_LABELS, MEAL_TYPES } from '../components/MealForm'
+import MealForm from '../components/MealForm'
 import MealCard from '../components/MealCard'
 import BreakdownCard from '../components/BreakdownCard'
+import { MEAL_LABELS, MEAL_TYPES } from '../lib/mealTypes'
 
 const ACTIVE_DAY_KEY = 'nomnom-active-day'
 

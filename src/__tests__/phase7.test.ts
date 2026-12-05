@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, startOfDay } from 'date-fns'
-import { dayRange } from '../../src/lib/dates'
-import { macroKcal, sumItems } from '../../src/lib/nutrition'
-import { ACTIVITY_LEVELS, mifflinStJeor } from '../../src/lib/settings'
-import { dedupeByName } from '../../src/lib/foodSearch'
-import { parseItems } from '../../src/lib/gemini'
-import type { MealItem } from '../../src/types'
+import { dayRange } from '../lib/dates'
+import { macroKcal, sumItems } from '../lib/nutrition'
+import { ACTIVITY_LEVELS, mifflinStJeor } from '../lib/settings'
+import { dedupeByName } from '../lib/foodSearch'
+import { parseItems } from '../lib/gemini'
+import type { MealItem } from '../types'
 
 function item(over: Partial<MealItem>): MealItem {
   return {

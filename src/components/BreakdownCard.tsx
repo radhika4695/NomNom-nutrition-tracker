@@ -1,5 +1,5 @@
 import type { Meal, MealType, NutritionSource } from '../types'
-import { MEAL_LABELS, MEAL_TYPES } from './MealForm'
+import { MEAL_LABELS, MEAL_TYPES } from '../lib/mealTypes'
 import { MACRO_KCAL_PER_GRAM, SOURCE_LABELS, macroKcal, round1, sumItems } from '../lib/nutrition'
 
 const TYPE_COLORS: Record<MealType, string> = {
